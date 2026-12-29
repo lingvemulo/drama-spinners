@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scene Builder – Drama Spinners</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,800;0,9..144,900;1,9..144,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f0b14;--surface:#181220;--text:#f0eaf8;--soft:#c9bfd6;--border:rgba(255,255,255,.14)}
+body{min-height:100vh;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 24px 64px}
+.back{display:inline-block;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;padding:9px 16px;border:1px solid var(--border);border-radius:99px}
+.back:hover{background:rgba(255,255,255,.1)}
+header{text-align:center;margin:20px 0 28px}
+h1{font-family:'Fraunces',Georgia,serif;font-size:clamp(2.5rem,6vw,4.2rem);font-weight:900;line-height:1;letter-spacing:-.02em}
+h1 em{font-weight:400;background:linear-gradient(90deg,#e8609a,#c9a84c,#00c4b4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-right:.08em}
+header p{margin-top:14px;color:var(--soft);line-height:1.5}
+.decks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.deck{border:1px solid var(--border);background:var(--surface);border-radius:99px;padding:10px 16px;font-weight:600;font-size:.92rem;color:var(--soft)}
+.deck[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:center;margin:26px 0 30px}
+.spin{border:0;border-radius:99px;padding:17px 44px;font-size:1.15rem;font-weight:700;color:#1a0f1e;background:linear-gradient(90deg,#f58bb8,#e6c56a,#4fdccf)}
+.mode{display:flex;border:1px solid var(--border);border-radius:99px;padding:4px}
+.mode button{border:0;background:none;border-radius:99px;padding:9px 16px;font-size:.9rem;font-weight:600;color:var(--soft)}
+.mode button[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff}
+.wheels{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}
+.wheel{flex:0 1 370px;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:18px;display:flex;flex-direction:column;align-items:center}
+.wheel h2{font-size:1rem;font-weight:700;color:var(--accent)}
+.frame{position:relative;width:100%;max-width:330px;margin:16px 0 12px}
+.frame canvas{display:block;width:100%;aspect-ratio:1;cursor:pointer}
+.pointer{position:absolute;z-index:1;top:-7px;left:50%;transform:translateX(-50%);border:13px solid transparent;border-top:24px solid #fff;border-bottom:0;filter:drop-shadow(0 2px 3px #000)}
+.result{font-family:'Fraunces',Georgia,serif;font-size:1.65rem;font-weight:800;line-height:1.15;text-align:center;min-height:2.3em;display:grid;place-items:center;overflow-wrap:anywhere}
+.result.wait{color:var(--soft);font-weight:400}
+.extra{font-size:.92rem;line-height:1.5;text-align:center;color:var(--soft);margin-bottom:8px}
+.extra:empty{display:none}
+.result{margin-bottom:14px}
+.again{margin-top:auto;border:1px solid var(--border);background:none;border-radius:99px;padding:9px 18px;font-size:.88rem;font-weight:600}
+.again:hover:enabled{background:rgba(255,255,255,.1)}
+.left{font-size:.85rem;color:var(--soft);margin-top:10px}
+.left button{border:0;background:none;text-decoration:underline;padding:4px}
+@media(max-width:600px){.wrap{padding:16px 14px 48px}.wheel{flex-basis:100%}.deck{padding:9px 13px;font-size:.86rem}.controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin:16px 0}.spin{padding:15px 38px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Drama Activities</a>
+  <header>
+    <h1>Scene <em>Builder</em></h1>
+    <p>Choose your spinners, then spin them all together.</p>
+  </header>
+  <div class="decks" id="decks" role="group" aria-label="Choose your spinners"></div>
+  <div class="controls">
+    <button class="spin" id="spin">Spin all</button>
+    <div class="mode" role="group" aria-label="Spinning mode">
+      <button data-mode="normal">Normal</button><button data-mode="elim">Elimination</button>
+    </div>
+  </div>
+  <main class="wheels" id="wheels"></main>
+</div>
+<script>
+const DECKS = /*DECKS*/[];
+const TAU = Math.PI * 2, $ = id => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("drama:" + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("drama:" + k, JSON.stringify(v)); } catch {} }
+};
+let mode = store.get("mode", "normal") === "elim" ? "elim" : "normal";
+let saved = store.get("decks", null);
+if (!Array.isArray(saved)) saved = ["ridiculous", "emotions", "general"];
+let on = new Set(saved.filter(id => DECKS.some(d => d.id === id)));
+if (!on.size) on.add("ridiculous");
+let busy = 0;
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+function makeWheel(d) {
+  const w = { d, rot: 0, used: new Set(), current: -1 };
+  const root = w.root = el("section", "wheel");
+  root.style.setProperty("--accent", d.accent);
+  root.append(el("h2", "", d.icon + " " + d.name));
+  const frame = el("div", "frame"), canvas = el("canvas");
+  canvas.width = canvas.height = 700;
+  canvas.setAttribute("aria-hidden", "true");
+  frame.append(el("div", "pointer"), canvas);
+  const result = el("div", "result wait", "Ready?"), extra = el("div", "extra"), again = el("button", "again", "Spin only this one"), left = el("div", "left");
+  result.setAttribute("aria-live", "polite");
+  root.append(frame, result, extra, again, left);
+  w.again = again;
+  const n = d.cards.length, slice = TAU / n, c = canvas.getContext("2d");
+
+  w.draw = () => {
+    const C = 350, R = 336;
+    c.clearRect(0, 0, 700, 700);
+    d.cards.forEach((card, i) => {
+      const a = w.rot + i * slice - Math.PI / 2, gone = mode === "elim" && w.used.has(i) && i !== w.current;
+      c.beginPath(); c.moveTo(C, C); c.arc(C, C, R, a, a + slice); c.closePath();
+      c.fillStyle = gone ? "#120e17" : d.colors[i % d.colors.length]; c.fill();
+      c.strokeStyle = "#0f0b14"; c.lineWidth = 3; c.stroke();
+      c.save(); c.translate(C, C); c.rotate(a + slice / 2);
+      c.textAlign = "right"; c.textBaseline = "middle"; c.fillStyle = gone ? "#5a5264" : d.text;
+      const label = card.s || card.t; let size = 32;
+      do c.font = `700 ${size}px 'DM Sans', Arial`; while (c.measureText(label).width > R - 88 && --size > 16);
+      c.fillText(label, R - 20, 0); c.restore();
+    });
+    c.beginPath(); c.arc(C, C, R, 0, TAU); c.strokeStyle = d.accent; c.lineWidth = 6; c.stroke();
+    c.beginPath(); c.arc(C, C, 46, 0, TAU); c.fillStyle = "#181220"; c.fill(); c.lineWidth = 5; c.stroke();
+  };
+  w.paint = () => {
+    left.replaceChildren();
+    if (mode === "elim") {
+      left.append(`${n - w.used.size} of ${n} left `);
+      const b = el("button", "", "Refill"); b.disabled = busy > 0 || !w.used.size;
+      b.onclick = () => { w.used.clear(); w.draw(); w.paint(); };
+      left.append(b);
+    }
+  };
+  // The card is chosen first, then the wheel turns to it, so the pointer and the result always agree.
+  w.spin = (duration) => new Promise(done => {
+    if (mode === "elim" && w.used.size >= n) w.used.clear();
+    const pool = d.cards.map((_, i) => i).filter(i => mode !== "elim" || !w.used.has(i));
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    w.current = -1;
+    result.textContent = "…"; result.className = "result wait"; extra.textContent = "";
+    const want = -(pick + .5) * slice + (Math.random() - .5) * slice * .7;
+    const from = w.rot, to = from + ((want - from) % TAU + TAU) % TAU + (calm ? 0 : 5 * TAU);
+    const t0 = performance.now(); if (calm) duration = 300;
+    requestAnimationFrame(function step(now) {
+      const t = Math.min(1, Math.max(0, (now - t0) / duration));
+      w.rot = from + (to - from) * (1 - Math.pow(1 - t, 4));
+      if (t < 1) { w.draw(); return requestAnimationFrame(step); }
+      w.rot %= TAU; w.current = pick;
+      if (mode === "elim") w.used.add(pick);
+      const card = d.cards[pick];
+      result.textContent = card.t; result.className = "result";
+      if (card.how) extra.textContent = card.how + (card.decks.length ? " Goes well with: " + card.decks.join(", ") + "." : "");
+      w.draw(); done();
+    });
+  });
+  canvas.onclick = again.onclick = () => run([w]);
+  w.draw(); w.paint();
+  return w;
+}
+
+const wheels = DECKS.map(makeWheel);
+const active = () => wheels.filter(w => on.has(w.d.id));
+
+async function run(list) {
+  if (busy) return;
+  busy = 1; refresh();
+  await Promise.all(list.map((w, i) => w.spin(3000 + i * 600)));
+  busy = 0; refresh();
+}
+function refresh() {
+  $("spin").disabled = busy > 0;
+  $("spin").textContent = on.size === 1 ? "Spin" : "Spin all " + on.size;
+  document.querySelectorAll(".deck,.mode button").forEach(b => b.disabled = busy > 0);
+  document.querySelectorAll(".deck").forEach(b => b.setAttribute("aria-pressed", on.has(b.dataset.id)));
+  document.querySelectorAll(".mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  wheels.forEach(w => { w.again.disabled = busy > 0; w.paint(); });
+}
+function layout() { $("wheels").replaceChildren(...active().map(w => w.root)); refresh(); }
+
+DECKS.forEach(d => {
+  const b = el("button", "deck", d.icon + " " + d.name);
+  b.dataset.id = d.id; b.style.setProperty("--accent", d.accent);
+  b.onclick = () => {
+    if (on.has(d.id)) { if (on.size === 1) return; on.delete(d.id); } else on.add(d.id);
+    store.set("decks", [...on]); layout();
+  };
+  $("decks").append(b);
+});
+document.querySelectorAll(".mode button").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode; store.set("mode", mode);
+  wheels.forEach(w => { w.used.clear(); w.draw(); }); refresh();
+});
+$("spin").onclick = () => run(active());
+layout();
+if (document.fonts) document.fonts.ready.then(() => wheels.forEach(w => w.draw()));
+</script>
+</body>
+</html>
