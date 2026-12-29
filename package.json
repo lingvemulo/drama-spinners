@@ -1,0 +1,12 @@
+{
+  "name": "drama-spinners",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "python3 build.py",
+    "deploy": "python3 build.py && wrangler pages deploy public --project-name drama-spinners --branch main --commit-dirty=true"
+  },
+  "devDependencies": {
+    "wrangler": "^4.130.0"
+  }
+}
