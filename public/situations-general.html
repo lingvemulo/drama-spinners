@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drama Card Spinner – General Situations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #00312e;
+      --surface: #003d3a;
+      --surface2: #004a46;
+      --accent: #00c4b4;
+      --accent2: #ff6b6b;
+      --text: #e8fffe;
+      --muted: #ffffff;
+      --border: rgba(0, 196, 180, 0.28);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; padding: 64px 24px 24px; }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 55% 45% at 15% 15%, rgba(0,196,180,0.12) 0%, transparent 55%),
+        radial-gradient(ellipse 45% 35% at 85% 80%, rgba(255,107,107,0.1) 0%, transparent 50%);
+      pointer-events: none; z-index: 0;
+    }
+    .app { position: relative; z-index: 1; width: min(1000px, 100%); }
+    .header { text-align: center; margin-bottom: 40px; animation: fadeDown 0.7s ease both; }
+    .eyebrow { display: inline-block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--border); padding: 5px 14px; border-radius: 999px; margin-bottom: 16px; background: rgba(0,196,180,0.08); }
+    h1 { font-family: 'Nunito', sans-serif; font-size: clamp(2.4rem, 6vw, 4.2rem); font-weight: 900; line-height: 1; letter-spacing: -0.01em;  color: #80d4cc; }
+    h1 em { font-style: normal; color: #80d4cc; }
+    .subtitle { margin-top: 12px; color: var(--muted); font-size: 1rem; max-width: 420px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+    .main-layout { display: grid; grid-template-columns: 1fr 340px; gap: 32px; align-items: start; animation: fadeUp 0.8s ease 0.1s both; }
+    .wheel-section { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+    .wheel-frame { position: relative; width: min(400px, 100%); aspect-ratio: 1; }
+    .wheel-glow { position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(circle, rgba(0,196,180,0.14) 0%, transparent 70%); animation: pulse 3s ease-in-out infinite; }
+    .pointer { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 30px solid var(--accent2); z-index: 10; filter: drop-shadow(0 0 8px rgba(255,107,107,0.7)); }
+    canvas { width: 100%; height: 100%; border-radius: 50%; position: relative; z-index: 1; box-shadow: 0 0 0 6px var(--surface), 0 0 0 8px rgba(0,196,180,0.25), 0 20px 60px rgba(0,0,0,0.4); transition: transform 4s cubic-bezier(0.12, 0.75, 0.12, 1); }
+    .spin-btn { border: none; background: linear-gradient(135deg, var(--accent) 0%, #00a89a 100%); color: var(--bg); font-family: 'Nunito', sans-serif; font-size: 1.1rem; font-weight: 900; letter-spacing: 0.04em; padding: 16px 48px; border-radius: 999px; cursor: pointer; box-shadow: 0 8px 24px rgba(0,196,180,0.3); transition: all 0.2s ease; }
+    .spin-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,196,180,0.45); }
+    .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .right-panel { display: flex; flex-direction: column; gap: 20px; }
+    .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px 24px; text-align: center; min-height: 160px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .result-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .result-word { font-family: 'Nunito', sans-serif; font-size: clamp(1.3rem, 3.5vw, 1.9rem); font-weight: 700; color: var(--text); line-height: 1.3; }
+    .result-word.ready { color: var(--muted); font-weight: 400; }
+    .cards-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
+    .cards-panel-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+    .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mini-card { padding: 8px 10px; border-radius: 10px; background: var(--surface2); border: 1px solid rgba(0,196,180,0.12); font-size: 0.8rem; font-weight: 500; color: var(--muted); transition: all 0.2s ease; }
+    .mini-card:hover { color: var(--text); border-color: var(--border); }
+    .mini-card.selected { color: var(--accent); border-color: var(--border); background: rgba(0,196,180,0.1); font-weight: 600; }
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+    @keyframes pop { 0% { transform: scale(0.85); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
+    .pop { animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    @media (max-width: 720px) { .main-layout { grid-template-columns: 1fr; } }
+  
+    /* ── Mode toggle ── */
+    .mode-toggle {
+      display: flex;
+      gap: 6px;
+      background: var(--surface2, rgba(255,255,255,0.06));
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 7px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .mode-btn:not(.active):hover {
+      color: var(--text);
+    }
+
+    /* ── Eliminated mini-card ── */
+    .mini-card.eliminated {
+      opacity: 0.32;
+      text-decoration: line-through;
+      pointer-events: none;
+    }
+
+    /* ── All-done banner ── */
+    .all-done {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      background: var(--surface2, rgba(255,255,255,0.05));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .all-done.visible { display: flex; }
+    .reset-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--accent);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.04em;
+    }
+    .reset-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+  
+    /* ── Back-to-index nav ── */
+    .back-nav {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 50;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 9px 16px 9px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+
+    .back-link:hover {
+      background: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.35);
+      transform: translateX(-2px);
+    }
+
+    .back-arrow {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="eyebrow">Drama Card Spinner</div>
+      <h1>Situations: <em>General</em></h1>
+      <p class="subtitle">Spin to land in a moment. Something is happening — jump in and make it real.</p>
+    </header>
+    <div class="main-layout">
+      <section class="wheel-section">
+        <div class="wheel-frame">
+          <div class="wheel-glow"></div>
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas id="wheel" width="700" height="700"></canvas>
+        </div>        <div class="mode-toggle">
+          <button class="mode-btn active" id="modeNormal">Normal</button>
+          <button class="mode-btn" id="modeElim">Elimination</button>
+        </div>
+
+        <button class="spin-btn" id="spinButton">✦ Spin the Wheel</button>
+        <div class="all-done" id="allDone">
+          <span>All cards used!</span>
+          <button class="reset-btn" id="resetBtn">↺ Reset</button>
+        </div>
+      </section>
+      <aside class="right-panel">
+        <div class="result-card" aria-live="polite">
+          <div class="result-label">Your Situation</div>
+          <div id="result" class="result-word ready">Ready?</div>
+        </div>
+        <div class="cards-panel">
+          <div class="cards-panel-label">All Cards</div>
+          <div id="cardList" class="mini-grid"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const cards = ["Missed the last bus","Wrong room, wrong meeting","Power cut mid-speech","Lost in a foreign city","Stuck in a lift","Found a mysterious bag","Interview going badly","Phone won't stop ringing","Surprise party gone wrong","First day, no idea what to do","Overheard the wrong thing","The cake is on fire"];
+    const sliceColors = ["#004a46","#005550","#003d3a","#006060","#003030","#004e4a"];
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinButton");
+    const resultEl = document.getElementById("result");
+    const cardList = document.getElementById("cardList");
+    let currentRotation = 0, isSpinning = false, selectedIndex = -1;
+    function drawWheel() {
+      const C = canvas.width / 2, R = C - 22, slice = (Math.PI * 2) / cards.length;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      cards.forEach((card, i) => {
+        const start = i * slice - Math.PI / 2, end = start + slice;
+        ctx.beginPath(); ctx.moveTo(C, C); ctx.arc(C, C, R, start, end); ctx.closePath();
+        ctx.fillStyle = sliceColors[i % sliceColors.length]; ctx.fill();
+        ctx.strokeStyle = "#00312e"; ctx.lineWidth = 4; ctx.stroke();
+        // Eliminated overlay
+        if (eliminatedSet.has(i)) {
+          ctx.beginPath(); ctx.moveTo(C, C);
+          ctx.arc(C, C, R, start, end); ctx.closePath();
+          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fill();
+        }
+        ctx.save(); ctx.translate(C, C); ctx.rotate(start + slice / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = eliminatedSet.has(i) ? "rgba(255,255,255,0.18)" : i % 2 === 0 ? "#00c4b4" : "#ff6b6b";
+        ctx.font = "bold 22px 'DM Sans', Arial";
+        ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6;
+        ctx.fillText(card, R - 26, 9);
+        if (eliminatedSet.has(i)) {
+          ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 2;
+          const tw = ctx.measureText(card).width;
+          ctx.beginPath(); ctx.moveTo(R-26-tw, 9); ctx.lineTo(R-26, 9); ctx.stroke();
+        }
+        ctx.restore();
+      });
+      ctx.beginPath(); ctx.arc(C, C, R, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(0,196,180,0.3)"; ctx.lineWidth = 6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(C, C, 52, 0, Math.PI * 2);
+      ctx.fillStyle = "#003d3a"; ctx.fill();
+      ctx.strokeStyle = "#00c4b4"; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = "#00c4b4"; ctx.font = "bold 16px 'DM Sans', Arial";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("SPIN", C, C);
+    }
+    function renderCardList() {
+      cardList.innerHTML = "";
+      cards.forEach((card, i) => {
+        const div = document.createElement("div");
+        let cls = "mini-card";
+        if (i === selectedIndex) cls += " selected";
+        if (eliminatedSet.has(i)) cls += " eliminated";
+        div.className = cls;
+        div.textContent = card; cardList.appendChild(div);
+      });
+    }
+    function getSelectedIndex(deg) {
+      const normalized = ((deg % 360) + 360) % 360;
+      return Math.floor(((360 - normalized) % 360) / (360 / cards.length)) % cards.length;
+    }
+    function spin() {
+      if (isSpinning) return;
+      isSpinning = true; spinBtn.disabled = true;
+      resultEl.textContent = "…"; resultEl.classList.remove("ready", "pop");
+      selectedIndex = -1; renderCardList();
+      const spinDeg = (6 + Math.floor(Math.random() * 4)) * 360 + Math.floor(Math.random() * 360);
+      currentRotation += spinDeg;
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+      setTimeout(() => {
+        selectedIndex = getSelectedIndex(currentRotation);
+        if (mode === 'elimination' && eliminatedSet.has(selectedIndex)) {
+          for (let offset = 1; offset < cards.length; offset++) {
+            const try1 = (selectedIndex + offset) % cards.length;
+            const try2 = (selectedIndex - offset + cards.length) % cards.length;
+            if (!eliminatedSet.has(try1)) { selectedIndex = try1; break; }
+            if (!eliminatedSet.has(try2)) { selectedIndex = try2; break; }
+          }
+        }
+        resultEl.textContent = cards[selectedIndex];
+        void resultEl.offsetWidth; resultEl.classList.add("pop");
+        if (mode === 'elimination') {
+          eliminatedSet.add(selectedIndex);
+          drawWheel();
+          if (eliminatedSet.size >= cards.length) {
+            allDoneEl.classList.add('visible');
+            spinBtn.disabled = true;
+          }
+        }
+        renderCardList();
+        isSpinning = false;
+        if (eliminatedSet.size < cards.length) spinBtn.disabled = false;
+      }, 4100);
+    }
+    
+    /* ── Elimination mode state ── */
+    let mode = 'normal';
+    const eliminatedSet = new Set();
+
+    const modeNormalBtn = document.getElementById('modeNormal');
+    const modeElimBtn   = document.getElementById('modeElim');
+    const allDoneEl     = document.getElementById('allDone');
+    const resetBtn      = document.getElementById('resetBtn');
+
+    modeNormalBtn.addEventListener('click', () => {
+      mode = 'normal';
+      modeNormalBtn.classList.add('active');
+      modeElimBtn.classList.remove('active');
+    });
+
+    modeElimBtn.addEventListener('click', () => {
+      mode = 'elimination';
+      modeElimBtn.classList.add('active');
+      modeNormalBtn.classList.remove('active');
+    });
+
+    resetBtn.addEventListener('click', () => {
+      eliminatedSet.clear();
+      selectedIndex = -1;
+      resultEl.textContent = 'Ready?';
+      resultEl.className = 'result-word ready';
+      allDoneEl.classList.remove('visible');
+      spinBtn.disabled = false;
+      drawWheel();
+      renderCardList();
+    });
+
+    spinBtn.addEventListener("click", spin);
+    drawWheel(); renderCardList();
+  </script>
+
+  <!-- ── Back to index ── -->
+  <nav class="back-nav" aria-label="Back to Drama Activities">
+    <a href="index.html" class="back-link">
+      <span class="back-arrow">←</span>
+      Drama Activities
+    </a>
+  </nav>
+</body>
+</html>

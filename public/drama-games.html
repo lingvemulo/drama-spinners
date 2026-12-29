@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drama Games Spinner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0e1220;
+      --surface: #151d30;
+      --surface2: #1c2640;
+      --surface3: #222e4c;
+      --accent: #7eb8f7;
+      --accent2: #4a8ed4;
+      --gold: #f5c842;
+      --text: #eef2ff;
+      --muted: #ffffff;
+      --border: rgba(126,184,247,0.2);
+
+      /* Category colours */
+      --cat-warmup:    #f97316;
+      --cat-story:     #a78bfa;
+      --cat-character: #34d399;
+      --cat-speaking:  #fbbf24;
+      --cat-emotion:   #f472b6;
+      --cat-comedy:    #fb923c;
+      --cat-critical:  #60a5fa;
+      --cat-physical:  #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 64px 20px 60px;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 55% 45% at 15% 15%, rgba(126,184,247,0.1) 0%, transparent 55%),
+        radial-gradient(ellipse 40% 35% at 85% 80%, rgba(74,142,212,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse 30% 40% at 50% 50%, rgba(167,139,250,0.06) 0%, transparent 60%);
+      pointer-events: none; z-index: 0;
+    }
+
+    .app { position: relative; z-index: 1; width: min(1100px, 100%); }
+
+    /* ── Header ── */
+    .header { text-align: center; margin-bottom: 36px; animation: fadeDown 0.7s ease both; }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 5px 14px; border-radius: 999px;
+      margin-bottom: 16px;
+      background: rgba(126,184,247,0.08);
+    }
+
+    h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      font-weight: 900; line-height: 1;
+      letter-spacing: -0.02em;
+      color: #eef2ff;
+    }
+
+    h1 em { font-style: italic; font-weight: 400; color: var(--accent); }
+
+    .subtitle {
+      margin-top: 12px; color: var(--muted);
+      font-size: 1rem; line-height: 1.6;
+      max-width: 460px; margin-left: auto; margin-right: auto;
+    }
+
+    /* ── Main layout ── */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 28px;
+      align-items: start;
+      animation: fadeUp 0.8s ease 0.1s both;
+    }
+
+    /* ── Wheel section ── */
+    .wheel-section { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+
+    .wheel-frame { position: relative; width: min(480px, 100%); aspect-ratio: 1; }
+
+    .wheel-glow {
+      position: absolute; inset: -24px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(126,184,247,0.13) 0%, transparent 70%);
+      animation: pulse 3s ease-in-out infinite;
+    }
+
+    .pointer {
+      position: absolute; top: -4px; left: 50%;
+      transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 30px solid var(--gold);
+      z-index: 10;
+      filter: drop-shadow(0 0 8px rgba(245,200,66,0.7));
+    }
+
+    canvas {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      position: relative; z-index: 1;
+      box-shadow:
+        0 0 0 6px var(--surface),
+        0 0 0 8px rgba(126,184,247,0.2),
+        0 20px 60px rgba(0,0,0,0.5);
+      transition: transform 4s cubic-bezier(0.12, 0.75, 0.12, 1);
+    }
+
+    /* ── Mode toggle ── */
+    .mode-toggle {
+      display: flex; gap: 6px;
+      background: var(--surface2);
+      padding: 4px; border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none; background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem; font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 7px 18px; border-radius: 999px;
+      cursor: pointer; transition: all 0.2s ease;
+      text-transform: uppercase;
+    }
+
+    .mode-btn.active { background: var(--accent2); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .mode-btn:not(.active):hover { color: var(--text); }
+
+    /* ── Spin button ── */
+    .spin-btn {
+      border: none;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      color: #0e1220;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      letter-spacing: 0.07em; text-transform: uppercase;
+      padding: 16px 52px; border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(74,142,212,0.35);
+      transition: all 0.2s ease;
+    }
+
+    .spin-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(74,142,212,0.5); }
+    .spin-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── All done ── */
+    .all-done {
+      display: none; flex-direction: column; align-items: center; gap: 10px;
+      padding: 14px 18px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 16px; font-size: 0.9rem; color: var(--muted); text-align: center;
+    }
+    .all-done.visible { display: flex; }
+
+    .reset-btn {
+      border: 1px solid var(--border); background: transparent;
+      color: var(--accent);
+      font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 600;
+      padding: 7px 20px; border-radius: 999px;
+      cursor: pointer; transition: all 0.2s ease; letter-spacing: 0.04em;
+    }
+    .reset-btn:hover { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+    /* ── Right panel ── */
+    .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+    /* ── Result card ── */
+    .result-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 64px 24px 24px;
+      text-align: center; min-height: 120px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+
+    .result-label {
+      font-size: 0.7rem; font-weight: 600;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px;
+    }
+
+    .result-game {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 700; color: var(--text);
+      line-height: 1.15;
+    }
+
+    .result-game.ready {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400; font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    .result-category {
+      margin-top: 8px;
+      font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 3px 12px; border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* ── Info box ── */
+    .info-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 22px 24px;
+      display: none; flex-direction: column; gap: 14px;
+    }
+
+    .info-box.visible { display: flex; }
+
+    .info-header {
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+
+    .info-cat-pill {
+      font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 4px 11px; border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .info-game-name {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.15rem; font-weight: 700;
+      color: var(--text); line-height: 1.2;
+    }
+
+    .info-row {
+      display: flex; flex-direction: column; gap: 3px;
+    }
+
+    .info-row-label {
+      font-size: 0.65rem; font-weight: 700;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .info-row-value {
+      font-size: 0.88rem; color: var(--text);
+      line-height: 1.5;
+    }
+
+    .info-row-value.skills {
+      display: flex; flex-wrap: wrap; gap: 5px;
+    }
+
+    .skill-tag {
+      font-size: 0.75rem; font-weight: 500;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--surface2);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--muted);
+    }
+
+    /* ── Card suggestion ── */
+    .card-suggestion {
+      margin-top: 2px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface2);
+      border: 1px solid rgba(126,184,247,0.18);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .suggestion-label {
+      font-size: 0.65rem; font-weight: 700;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .suggestion-links {
+      display: flex; flex-wrap: wrap; gap: 7px;
+    }
+
+    .suggestion-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      text-decoration: none;
+      font-size: 0.8rem; font-weight: 600;
+      color: var(--accent);
+      padding: 5px 13px; border-radius: 999px;
+      border: 1px solid rgba(126,184,247,0.3);
+      background: rgba(126,184,247,0.06);
+      transition: all 0.2s ease;
+    }
+
+    .suggestion-link:hover {
+      background: rgba(126,184,247,0.15);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .suggestion-link .arrow { font-size: 0.7rem; opacity: 0.7; }
+
+    .no-cards {
+      font-size: 0.82rem; color: var(--muted); font-style: italic;
+    }
+
+    /* ── Category legend ── */
+    .legend {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px 20px;
+    }
+
+    .legend-label {
+      font-size: 0.65rem; font-weight: 700;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px;
+    }
+
+    .legend-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+
+    .legend-item {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 0.78rem; color: var(--muted);
+    }
+
+    .legend-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeUp   { from { opacity: 0; transform: translateY(20px);  } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse    { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+    @keyframes pop      { 0% { transform: scale(0.85); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
+    .pop { animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    @keyframes slideIn  { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .slide-in { animation: slideIn 0.35s ease both; }
+
+    @media (max-width: 820px) { .main-layout { grid-template-columns: 1fr; } }
+  
+    /* ── Back-to-index nav ── */
+    .back-nav {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 50;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 9px 16px 9px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+
+    .back-link:hover {
+      background: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.35);
+      transform: translateX(-2px);
+    }
+
+    .back-arrow {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+  </style>
+</head>
+<body>
+  <main class="app">
+
+    <header class="header">
+      <div class="eyebrow">Bridging21 · Drama Tools</div>
+      <h1>Drama <em>Games</em></h1>
+      <p class="subtitle">Spin to choose a game. Each result shows a quick guide and suggested card decks to pair with it.</p>
+    </header>
+
+    <div class="main-layout">
+
+      <!-- Wheel -->
+      <section class="wheel-section">
+        <div class="wheel-frame">
+          <div class="wheel-glow"></div>
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas id="wheel" width="700" height="700"></canvas>
+        </div>
+
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="modeNormal">Normal</button>
+          <button class="mode-btn" id="modeElim">Elimination</button>
+        </div>
+
+        <button class="spin-btn" id="spinButton">✦ Spin the Wheel</button>
+
+        <div class="all-done" id="allDone">
+          <span>All games played!</span>
+          <button class="reset-btn" id="resetBtn">↺ Reset</button>
+        </div>
+      </section>
+
+      <!-- Right panel -->
+      <aside class="right-panel">
+
+        <div class="result-card" aria-live="polite">
+          <div class="result-label">Selected Game</div>
+          <div id="resultGame" class="result-game ready">Spin to begin</div>
+          <div id="resultCat" class="result-category" style="display:none"></div>
+        </div>
+
+        <div class="info-box" id="infoBox">
+          <div class="info-header">
+            <span class="info-cat-pill" id="infoCatPill"></span>
+            <span class="info-game-name" id="infoGameName"></span>
+          </div>
+
+          <div class="info-row">
+            <div class="info-row-label">How to play</div>
+            <div class="info-row-value" id="infoHow"></div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-row-label">Skills developed</div>
+            <div class="info-row-value skills" id="infoSkills"></div>
+          </div>
+
+          <div class="info-row">
+            <div class="info-row-label">Variations</div>
+            <div class="info-row-value" id="infoVariations"></div>
+          </div>
+
+          <div class="card-suggestion" id="cardSuggestion">
+            <div class="suggestion-label">🃏 Suggested card decks</div>
+            <div class="suggestion-links" id="suggestionLinks"></div>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-label">Categories</div>
+          <div class="legend-grid" id="legendGrid"></div>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    // ── Category definitions ──
+    const CATS = {
+      "Warm-Up":            { color: "#f97316", bg: "rgba(249,115,22,0.15)",  dark: "#7a3800" },
+      "Storytelling":       { color: "#a78bfa", bg: "rgba(167,139,250,0.15)", dark: "#3d2d6e" },
+      "Character":          { color: "#34d399", bg: "rgba(52,211,153,0.15)",  dark: "#0a4a32" },
+      "Public Speaking":    { color: "#fbbf24", bg: "rgba(251,191,36,0.15)",  dark: "#5a4000" },
+      "Emotional Expression":{ color: "#f472b6", bg: "rgba(244,114,182,0.15)", dark: "#5a1a40" },
+      "Comedy & Chaos":     { color: "#fb923c", bg: "rgba(251,146,60,0.15)",  dark: "#6a2e00" },
+      "Critical Thinking":  { color: "#60a5fa", bg: "rgba(96,165,250,0.15)",  dark: "#1a3a6a" },
+      "Physical & Nonverbal":{ color: "#4ade80", bg: "rgba(74,222,128,0.15)", dark: "#0a4020" },
+    };
+
+    // ── Card deck links ──
+    const DECKS = {
+      "Emotions":         { label: "Emotions",          file: "emotions-spinner.html" },
+      "Historical":       { label: "Historical Figures", file: "historical-figures.html" },
+      "Ridiculous":       { label: "Ridiculous Characters", file: "ridiculous-characters.html" },
+      "Advice":           { label: "Situations: Advice", file: "situations-advice.html" },
+      "Crimes":           { label: "Situations: Crimes", file: "situations-crimes.html" },
+      "General":          { label: "Situations: General", file: "situations-general.html" },
+      "Professions":      { label: "Professions",        file: "professions.html" },
+      "Objects":          { label: "Ordinary Objects",   file: "ordinary-objects.html" },
+      "Characters":       { label: "Character Cards",    file: "historical-figures.html" },
+    };
+
+    // ── Game data ──
+    const games = [
+      {
+        name: "Mirror Exercise",
+        short: "Mirror Ex.",
+        category: "Warm-Up",
+        how: "One person mirrors another's movements in real time.",
+        skills: ["Focus","Observation","Body awareness"],
+        variations: "Add emotions, speed changes, or facial expressions.",
+        decks: []
+      },
+      {
+        name: "Status Walk",
+        short: "Status Walk",
+        category: "Warm-Up",
+        how: "Walk with different levels of confidence and status.",
+        skills: ["Body language","Acting choices"],
+        variations: "Freeze poses, add professions, add emotions.",
+        decks: ["Professions","Emotions"]
+      },
+      {
+        name: "Yes, And Story",
+        short: "Yes, And",
+        category: "Storytelling",
+        how: "Build a story together one sentence at a time — always accepting and adding.",
+        skills: ["Creativity","Listening","Collaboration"],
+        variations: "Fantasy version, mystery version, one-word version.",
+        decks: []
+      },
+      {
+        name: "Character Hot Seat",
+        short: "Hot Seat",
+        category: "Character",
+        how: "One actor sits in character and answers questions from the group.",
+        skills: ["Quick thinking","Characterisation"],
+        variations: "Historical figure, villain, alien visitor.",
+        decks: ["Historical"]
+      },
+      {
+        name: "Expert Interview",
+        short: "Expert Intv.",
+        category: "Public Speaking",
+        how: "Become the world's leading expert on a completely ridiculous topic.",
+        skills: ["Confidence","Verbal fluency"],
+        variations: "Dragon dentist, sandwich architect, cloud expert.",
+        decks: ["Ridiculous"]
+      },
+      {
+        name: "Emotion Switch",
+        short: "Emotion Switch",
+        category: "Emotional Expression",
+        how: "Perform a scene — the teacher calls emotion changes and actors switch instantly.",
+        skills: ["Emotional flexibility","Vocal control"],
+        variations: "Teacher calls emotions, use random emotion cards.",
+        decks: ["Emotions"]
+      },
+      {
+        name: "Bad Advice Show",
+        short: "Bad Advice",
+        category: "Comedy & Chaos",
+        how: "Give hilariously terrible advice on a real problem.",
+        skills: ["Comedy timing","Spontaneity"],
+        variations: "School advice, pet advice, relationship advice.",
+        decks: ["Advice"]
+      },
+      {
+        name: "Improvised Trial",
+        short: "Improv Trial",
+        category: "Critical Thinking",
+        how: "Put a fictional character or ordinary object on trial.",
+        skills: ["Debate","Logic","Perspective-taking"],
+        variations: "Trial of homework, smartphones, fairy tale villains.",
+        decks: ["Crimes"]
+      },
+      {
+        name: "Silent Scene",
+        short: "Silent Scene",
+        category: "Physical & Nonverbal",
+        how: "Perform an entire scene without speaking — movement and gesture only.",
+        skills: ["Mime","Gesture","Storytelling"],
+        variations: "Comedy version, mystery version, emotional version.",
+        decks: ["General"]
+      },
+      {
+        name: "Genre Switch",
+        short: "Genre Switch",
+        category: "Storytelling",
+        how: "Start a normal scene — teacher suddenly calls a genre change.",
+        skills: ["Adaptability","Creativity","Listening"],
+        variations: "Horror, sci-fi, soap opera, documentary, fantasy.",
+        decks: ["General"]
+      },
+      {
+        name: "Alien Anthropologist",
+        short: "Alien Anthro.",
+        category: "Critical Thinking",
+        how: "Explain strange human behaviour as if you are an alien researcher.",
+        skills: ["Observation","Humour","Perspective-taking"],
+        variations: "School, restaurants, families, smartphones.",
+        decks: ["General","Professions"]
+      },
+      {
+        name: "Commercial Improv",
+        short: "Commercial",
+        category: "Public Speaking",
+        how: "Create a dramatic, over-the-top advertisement for an ordinary object.",
+        skills: ["Persuasion","Presentation","Humour"],
+        variations: "Luxury spoon, magical sock, superhero toothpaste.",
+        decks: ["Objects","Professions"]
+      },
+      {
+        name: "Freeze & Justify",
+        short: "Freeze & Just.",
+        category: "Comedy & Chaos",
+        how: "Freeze in a strange pose — instantly explain who you are and what is happening.",
+        skills: ["Spontaneity","Storytelling","Physical acting"],
+        variations: "Historical version, crime scene, emotional version.",
+        decks: ["Historical","Ridiculous","General"]
+      },
+      {
+        name: "Secret Objective",
+        short: "Secret Obj.",
+        category: "Critical Thinking",
+        how: "Each actor secretly receives a hidden goal to pursue during the scene.",
+        skills: ["Subtext","Strategy","Listening"],
+        variations: "One wants to escape, confess, hide something, or get help.",
+        decks: ["General"]
+      },
+      {
+        name: "Human Sound FX",
+        short: "Sound FX",
+        category: "Physical & Nonverbal",
+        how: "One student acts while the other creates all sound effects live.",
+        skills: ["Timing","Collaboration","Imagination"],
+        variations: "Action movie, jungle adventure, horror scene.",
+        decks: ["General"]
+      },
+      {
+        name: "One-Word Story",
+        short: "One-Word Story",
+        category: "Storytelling",
+        how: "Build a story one word at a time, passing around the group.",
+        skills: ["Listening","Timing","Collaboration"],
+        variations: "Mystery, fairy tale, detective story.",
+        decks: ["General"]
+      },
+      {
+        name: "Emotional Orchestra",
+        short: "Emo. Orchestra",
+        category: "Emotional Expression",
+        how: "A 'conductor' controls the emotional intensity of the actors with gestures.",
+        skills: ["Emotional control","Vocal flexibility"],
+        variations: "Whisper-to-explosion, musical version, robot emotions.",
+        decks: ["Emotions"]
+      },
+      {
+        name: "Time Traveler",
+        short: "Time Traveler",
+        category: "Character",
+        how: "A visitor from another time period explains their world to confused locals.",
+        skills: ["World-building","Speaking confidence","Imagination"],
+        variations: "Ancient Egypt, year 3026, medieval kingdom.",
+        decks: ["Historical"]
+      },
+      {
+        name: "Detective Interrogation",
+        short: "Detective",
+        category: "Critical Thinking",
+        how: "One student interrogates another about a mysterious event.",
+        skills: ["Questioning","Improvisation","Logic"],
+        variations: "Missing cake, stolen homework, escaped hamster.",
+        decks: ["Crimes"]
+      },
+    ];
+
+    // ── Canvas setup ──
+    const canvas    = document.getElementById("wheel");
+    const ctx       = canvas.getContext("2d");
+    const spinBtn   = document.getElementById("spinButton");
+    const resultGame = document.getElementById("resultGame");
+    const resultCat  = document.getElementById("resultCat");
+    const infoBox    = document.getElementById("infoBox");
+    const allDoneEl  = document.getElementById("allDone");
+    const resetBtn   = document.getElementById("resetBtn");
+    const modeNormalBtn = document.getElementById("modeNormal");
+    const modeElimBtn   = document.getElementById("modeElim");
+
+    let currentRotation = 0;
+    let isSpinning      = false;
+    let selectedIndex   = -1;
+    let mode            = 'normal';
+    const eliminatedSet = new Set();
+
+    // ── Mode toggle ──
+    modeNormalBtn.addEventListener('click', () => {
+      mode = 'normal';
+      modeNormalBtn.classList.add('active');
+      modeElimBtn.classList.remove('active');
+    });
+    modeElimBtn.addEventListener('click', () => {
+      mode = 'elimination';
+      modeElimBtn.classList.add('active');
+      modeNormalBtn.classList.remove('active');
+    });
+
+    // ── Reset ──
+    resetBtn.addEventListener('click', () => {
+      eliminatedSet.clear();
+      selectedIndex = -1;
+      resultGame.textContent = 'Spin to begin';
+      resultGame.className = 'result-game ready';
+      resultCat.style.display = 'none';
+      infoBox.classList.remove('visible');
+      allDoneEl.classList.remove('visible');
+      spinBtn.disabled = false;
+      drawWheel();
+    });
+
+    // ── Draw wheel ──
+    function drawWheel() {
+      const C     = canvas.width / 2;
+      const R     = C - 18;
+      const slice = (Math.PI * 2) / games.length;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      games.forEach((game, i) => {
+        const start = i * slice - Math.PI / 2;
+        const end   = start + slice;
+        const cat   = CATS[game.category];
+        const isElim = eliminatedSet.has(i);
+
+        // Slice fill — alternating light/dark version of category colour
+        const baseAlpha = i % 2 === 0 ? 0.22 : 0.14;
+        ctx.beginPath();
+        ctx.moveTo(C, C);
+        ctx.arc(C, C, R, start, end);
+        ctx.closePath();
+        ctx.fillStyle = isElim ? "#151d30" : cat.bg.replace("0.15", String(baseAlpha));
+        ctx.fill();
+        ctx.strokeStyle = "#0e1220";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Eliminated overlay
+        if (isElim) {
+          ctx.beginPath();
+          ctx.moveTo(C, C);
+          ctx.arc(C, C, R, start, end);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(0,0,0,0.5)";
+          ctx.fill();
+        }
+
+        // Category colour dot near rim
+        if (!isElim) {
+          const dotAngle = start + slice / 2;
+          const dotR = R - 14;
+          ctx.beginPath();
+          ctx.arc(C + Math.cos(dotAngle)*dotR, C + Math.sin(dotAngle)*dotR, 5, 0, Math.PI*2);
+          ctx.fillStyle = cat.color;
+          ctx.fill();
+        }
+
+        // Label
+        ctx.save();
+        ctx.translate(C, C);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = isElim ? "rgba(255,255,255,0.15)" : "#eef2ff";
+        ctx.font = "600 18px 'DM Sans', Arial";
+        ctx.shadowColor = "rgba(0,0,0,0.7)";
+        ctx.shadowBlur  = 5;
+        ctx.fillText(game.short, R - 30, 7);
+
+        // Strikethrough if eliminated
+        if (isElim) {
+          ctx.strokeStyle = "rgba(255,255,255,0.15)";
+          ctx.lineWidth = 1.5;
+          ctx.shadowBlur = 0;
+          const tw = ctx.measureText(game.short).width;
+          ctx.beginPath();
+          ctx.moveTo(R - 30 - tw, 7);
+          ctx.lineTo(R - 30, 7);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      });
+
+      // Outer ring
+      ctx.beginPath();
+      ctx.arc(C, C, R, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(126,184,247,0.2)";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      // Hub
+      ctx.beginPath();
+      ctx.arc(C, C, 48, 0, Math.PI * 2);
+      ctx.fillStyle = "#0e1220";
+      ctx.fill();
+      ctx.strokeStyle = "#7eb8f7";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = "#7eb8f7";
+      ctx.font = "bold 14px 'DM Sans', Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowBlur = 0;
+      ctx.fillText("SPIN", C, C);
+    }
+
+    // ── Show game info ──
+    function showInfo(game) {
+      const cat = CATS[game.category];
+
+      // Result card
+      resultGame.textContent = game.name;
+      resultGame.className = 'result-game';
+      void resultGame.offsetWidth;
+      resultGame.classList.add('pop');
+
+      resultCat.textContent = game.category;
+      resultCat.style.display = 'inline-block';
+      resultCat.style.background = cat.bg;
+      resultCat.style.color = cat.color;
+      resultCat.style.border = `1px solid ${cat.color}44`;
+
+      // Info box
+      document.getElementById('infoCatPill').textContent = game.category;
+      document.getElementById('infoCatPill').style.background = cat.bg;
+      document.getElementById('infoCatPill').style.color = cat.color;
+      document.getElementById('infoCatPill').style.border = `1px solid ${cat.color}44`;
+      document.getElementById('infoGameName').textContent = game.name;
+      document.getElementById('infoHow').textContent = game.how;
+      document.getElementById('infoVariations').textContent = game.variations;
+
+      // Skills
+      const skillsEl = document.getElementById('infoSkills');
+      skillsEl.innerHTML = '';
+      game.skills.forEach(s => {
+        const tag = document.createElement('span');
+        tag.className = 'skill-tag';
+        tag.textContent = s;
+        skillsEl.appendChild(tag);
+      });
+
+      // Card suggestions
+      const suggEl = document.getElementById('suggestionLinks');
+      suggEl.innerHTML = '';
+      if (game.decks.length === 0) {
+        suggEl.innerHTML = '<span class="no-cards">No card deck needed — just play!</span>';
+      } else {
+        game.decks.forEach(deckKey => {
+          const deck = DECKS[deckKey];
+          if (!deck) return;
+          const a = document.createElement('a');
+          a.href = deck.file;
+          a.className = 'suggestion-link';
+          a.innerHTML = `${deck.label} <span class="arrow">→</span>`;
+          suggEl.appendChild(a);
+        });
+      }
+
+      infoBox.classList.remove('visible');
+      void infoBox.offsetWidth;
+      infoBox.classList.add('visible', 'slide-in');
+    }
+
+    // ── Get selected index ──
+    function getSelectedIndex(deg) {
+      const normalized = ((deg % 360) + 360) % 360;
+      const sliceDeg   = 360 / games.length;
+      return Math.floor(((360 - normalized) % 360) / sliceDeg) % games.length;
+    }
+
+    // ── Spin ──
+    function spin() {
+      if (isSpinning) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      resultGame.textContent = "…";
+      resultGame.className = 'result-game';
+      resultCat.style.display = 'none';
+      infoBox.classList.remove('visible');
+
+      const spinDeg = (6 + Math.floor(Math.random() * 4)) * 360 + Math.floor(Math.random() * 360);
+      currentRotation += spinDeg;
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        selectedIndex = getSelectedIndex(currentRotation);
+
+        if (mode === 'elimination' && eliminatedSet.has(selectedIndex)) {
+          for (let offset = 1; offset < games.length; offset++) {
+            const try1 = (selectedIndex + offset) % games.length;
+            const try2 = (selectedIndex - offset + games.length) % games.length;
+            if (!eliminatedSet.has(try1)) { selectedIndex = try1; break; }
+            if (!eliminatedSet.has(try2)) { selectedIndex = try2; break; }
+          }
+        }
+
+        showInfo(games[selectedIndex]);
+
+        if (mode === 'elimination') {
+          eliminatedSet.add(selectedIndex);
+          drawWheel();
+          if (eliminatedSet.size >= games.length) {
+            allDoneEl.classList.add('visible');
+            spinBtn.disabled = true;
+          }
+        }
+
+        isSpinning = false;
+        if (eliminatedSet.size < games.length) spinBtn.disabled = false;
+      }, 4100);
+    }
+
+    spinBtn.addEventListener("click", spin);
+
+    // ── Build legend ──
+    const legendGrid = document.getElementById('legendGrid');
+    Object.entries(CATS).forEach(([name, cat]) => {
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+      item.innerHTML = `<span class="legend-dot" style="background:${cat.color}"></span>${name}`;
+      legendGrid.appendChild(item);
+    });
+
+    drawWheel();
+  </script>
+
+  <!-- ── Back to index ── -->
+  <nav class="back-nav" aria-label="Back to Drama Activities">
+    <a href="index.html" class="back-link">
+      <span class="back-arrow">←</span>
+      Drama Activities
+    </a>
+  </nav>
+</body>
+</html>
